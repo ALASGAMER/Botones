@@ -1,4 +1,12 @@
 {
   "titulo": "Botonera",
-  "sonidos": []
+  "sonidos": [
+    {
+      "id": "smxgr8ij0j1xc",
+      "nombre": "TikTok_20261209_182151",
+      "archivo": "audios/smxgr8ij0j1xc.mp3",
+      "sha": "32cd356ba00bab308cd63e22ac1b917c8c0ed55a",
+      "color": "#7bd389"
+    }
+  ]
 }
