@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Botonera de audios</title>
+<meta name="claude:search" content="Una botonera publicada en GitHub Pages de sonidos: una cuadrícula de botones grandes y de colores, y cada uno reproduce un audio al tocarlo. Quien administra la página sube los audios desde un panel de configuración, les pone nombre y color y los ordena. Parece un sampler o la botonera de efectos de una radio.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: juguetón y directo, como una botonera de radio de barrio.
+   IDEA: un sampler de pads: carcasa amarilla, botones gordos que se hunden al tocarlos.
+   PICTURE: la cuadrícula de pads es la imagen; cada pad se llena mientras suena.
+   COLOUR y TYPE: carcasa amarilla #ffd23f, tinta casi negra, pads de colores vivos; noche: carcasa grafito. Rubik 800/400.
+   LAYOUT: título corto arriba, pads en rejilla que llena el ancho, panel de configuración debajo solo para quien edita. */
+:root{color-scheme:light dark;--bg:light-dark(#ffd23f,#1a1914);--ink:light-dark(#1b1a17,#f5f1e4);--soft:light-dark(#00000014,#ffffff14);--card:light-dark(#fff8dc,#25231c);--line:light-dark(#1b1a1733,#f5f1e433);--hot:#ff3d5a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+.band{padding:clamp(22px,4vw,56px) max(5vw,16px);max-width:1240px;margin:0 auto}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end;justify-content:space-between;padding-bottom:8px}
+h1{font-weight:800;font-size:clamp(32px,6vw,52px);line-height:1.05;margin:0;text-wrap:balance}
+.sub{margin:6px 0 0;opacity:.75}
+.acts{display:flex;gap:10px;flex-wrap:wrap}
+.btn{min-height:44px;padding:0 18px;border-radius:999px;border:2px solid var(--ink);background:transparent;font-weight:500}
+.btn.solid{background:var(--ink);color:var(--bg)}
+.btn[hidden]{display:none}
+</style>
+<header class="band top">
+  <div>
+    <h1 id="titulo">Botonera</h1>
+    <p class="sub" id="estado">Cargando los audios…</p>
+  </div>
+  <div class="acts">
+    <button class="btn" id="parar" type="button" hidden>Detener</button>
+    <button class="btn solid" id="abrirCfg" type="button">Configurar</button>
+  </div>
+</header>
+
+<style>
+.pads{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,160px),1fr));gap:clamp(12px,2vw,20px);padding-top:8px}
+.pad{position:relative;aspect-ratio:1/1;border:0;border-radius:22px;background:var(--c);color:#14120d;font-weight:800;font-size:clamp(17px,2.2vw,21px);line-height:1.15;padding:16px;text-align:left;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;box-shadow:0 7px 0 color-mix(in srgb,var(--c) 55%,#000),0 10px 22px #0003;transition:transform .08s,box-shadow .08s;-webkit-tap-highlight-color:transparent}
+.pad:active,.pad.on{transform:translateY(5px);box-shadow:0 2px 0 color-mix(in srgb,var(--c) 55%,#000),0 4px 10px #0003}
+.pad .fill{position:absolute;inset:0;background:#ffffff59;transform-origin:left;transform:scaleX(0);pointer-events:none}
+.pad .nm{position:relative;overflow-wrap:anywhere}
+.pad .ic{position:relative;width:46px;height:46px;border-radius:50%;background:#14120d;display:grid;place-items:center}
+.pad .ic svg{width:20px;height:20px;fill:var(--c)}
+.pad .k{position:absolute;top:14px;right:16px;font-size:13px;font-weight:500;opacity:.6}
+.pad.wait .ic{animation:lat 1s infinite}
+@keyframes lat{50%{opacity:.4}}
+.vacio{grid-column:1/-1;border:2px dashed var(--line);border-radius:22px;padding:40px 20px;text-align:center}
+.vacio b{display:block;font-size:22px;font-weight:800;margin-bottom:4px}
+</style>
+<main class="band" style="padding-top:0">
+  <div class="pads" id="pads"></div>
+</main>
+
+<style>
+.cfg{background:var(--card);border-radius:24px;padding:clamp(18px,3vw,32px);box-shadow:0 10px 30px #0002}
+.cfg[hidden]{display:none}
+.cfg h2{font-size:24px;font-weight:800;margin:0 0 4px}
+.cfg .hint{margin:0 0 18px;opacity:.7;font-size:15px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.f{display:flex;flex-direction:column;gap:4px;flex:1 1 220px}
+.f span{font-size:14px;font-weight:500}
+.in{min-height:44px;border:2px solid var(--line);border-radius:12px;background:transparent;padding:0 12px;font-size:16px;width:100%}
+.drop{margin:18px 0;border:2px dashed var(--line);border-radius:18px;padding:22px;text-align:center}
+.drop.over{border-color:var(--ink);background:var(--soft)}
+.drop label{font-weight:700;text-decoration:underline;cursor:pointer}
+.sw{display:flex;gap:8px;flex-wrap:wrap}
+.sw button{width:36px;height:36px;border-radius:50%;border:3px solid transparent;background:var(--c)}
+.sw button[aria-pressed=true]{border-color:var(--ink)}
+.lista{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:10px}
+.it{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 12px;border:2px solid var(--line);border-radius:16px}
+.it .dot{width:14px;height:14px;border-radius:50%;background:var(--c)}
+.it .ops{display:flex;gap:6px;flex-wrap:wrap;justify-content:end}
+.mini{min-width:44px;min-height:44px;border-radius:12px;border:2px solid var(--line);background:transparent;padding:0 10px;font-size:14px}
+.mini.del{color:var(--hot);border-color:color-mix(in srgb,var(--hot) 50%,transparent)}
+.msg{min-height:1.5em;margin:12px 0 0;font-weight:500}
+.msg.err{color:var(--hot)}
+@media(max-width:600px){.it{grid-template-columns:14px minmax(0,1fr)}.it .ops{grid-column:1/-1;justify-content:start}}
+</style>
+<section class="band" id="cfgBand" style="padding-top:8px">
+  <div class="cfg" id="cfg" hidden>
+    <h2>Configuración</h2>
+    <p class="hint">Lo que guardes aquí se guarda en tu repositorio de GitHub y lo ve todo el que abra el link (tarda alrededor de 1 minuto en actualizarse para los demás).</p>
+    <div id="login">
+      <div class="row">
+        <label class="f"><span>Usuario de GitHub</span><input class="in" id="inOwner" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+        <label class="f"><span>Repositorio</span><input class="in" id="inRepo" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <label class="f"><span>Token de GitHub (se guarda solo en este dispositivo)</span><input class="in" id="inToken" type="password" autocomplete="off" placeholder="github_pat_…"></label>
+        <button class="btn solid" id="entrar" type="button" style="align-self:end">Entrar</button>
+      </div>
+    </div>
+    <div id="panel" hidden>
+    <div class="row">
+      <label class="f"><span>Título de la página</span><input class="in" id="inTitulo" maxlength="60" placeholder="Botonera"></label>
+      <button class="btn solid" id="guardarTitulo" type="button" style="align-self:end">Guardar título</button>
+    </div>
+    <div class="drop" id="drop">
+      <p style="margin:0 0 10px"><label for="archivo">Elige audios</label> o arrástralos aquí (MP3, M4A, WAV, OGG · hasta 25 MB cada uno)</p>
+      <input type="file" id="archivo" accept="audio/*,.mp3,.m4a,.wav,.ogg,.opus,.webm,.aac" multiple hidden>
+      <div class="row" style="justify-content:center"><span style="font-size:14px">Color de los nuevos:</span><div class="sw" id="sw"></div></div>
+    </div>
+    <ul class="lista" id="lista"></ul>
+    <div class="row" style="margin-top:18px"><button class="btn" id="salir" type="button">Cerrar sesión en este dispositivo</button></div>
+    </div>
+    <p class="msg" id="msg" role="status"></p>
+  </div>
+</section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const COLORES=['#ff5d73','#4cc9f0','#7bd389','#ff9f1c','#b388ff','#ffffff','#f9e04b','#2ec4b6'];
+const PLAY='<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
+const STOP='<svg viewBox="0 0 24 24"><path d="M6 6h12v12H6z"/></svg>';
+const LS='botonera-gh';
+let datos={titulo:'Botonera',sonidos:[]},jsonSha=null,cred=null,colorNuevo=COLORES[0];
+const locales=new Map();            // archivo -> objectURL (recién subidos, antes de que GitHub publique)
+const audio=new Audio();audio.preload='auto';
+let sonando=null,raf=0;
+const msg=(t,err)=>{const m=$('msg');m.textContent=t;m.className='msg'+(err?' err':'')};
+const estado=t=>$('estado').textContent=t;
+const lista=()=>datos.sonidos;
+
+/* ---------- Reproducción ---------- */
+function pintarPads(){
+  const box=$('pads');box.textContent='';
+  $('titulo').textContent=datos.titulo||'Botonera';document.title=datos.titulo||'Botonera';
+  if(!lista().length){
+    const v=document.createElement('div');v.className='vacio';
+    const b=document.createElement('b');b.textContent='Todavía no hay audios';
+    const p=document.createElement('span');p.textContent=cred?'Súbelos desde la configuración, aquí abajo.':'Vuelve pronto: aquí aparecerán los sonidos.';
+    v.append(b,p);box.append(v);return;
+  }
+  lista().forEach((s,i)=>{
+    const b=document.createElement('button');b.type='button';b.className='pad';b.style.setProperty('--c',s.color||COLORES[0]);b.dataset.id=s.id;
+    const f=document.createElement('span');f.className='fill';
+    const ic=document.createElement('span');ic.className='ic';ic.innerHTML=sonando===s.id?STOP:PLAY;
+    const n=document.createElement('span');n.className='nm';n.textContent=s.nombre||'Sin nombre';
+    b.append(f,ic,n);
+    if(i<9){const k=document.createElement('span');k.className='k';k.textContent=i+1;b.append(k)}
+    if(sonando===s.id)b.classList.add('on');
+    b.setAttribute('aria-label',(sonando===s.id?'Detener ':'Reproducir ')+(s.nombre||'audio'));
+    b.addEventListener('click',()=>tocar(s));
+    box.append(b);
+  });
+}
+const padDe=id=>document.querySelector('.pad[data-id="'+CSS.escape(id)+'"]');
+function detener(){
+  audio.pause();cancelAnimationFrame(raf);
+  const p=sonando&&padDe(sonando);
+  if(p){p.classList.remove('on');p.querySelector('.ic').innerHTML=PLAY;p.querySelector('.fill').style.transform='scaleX(0)'}
+  sonando=null;$('parar').hidden=true;
+}
+function avance(){
+  const p=sonando&&padDe(sonando);
+  if(p&&audio.duration)p.querySelector('.fill').style.transform='scaleX('+(audio.currentTime/audio.duration)+')';
+  raf=requestAnimationFrame(avance);
+}
+async function tocar(s){
+  if(sonando===s.id){detener();return}
+  detener();
+  audio.src=locales.get(s.archivo)||encodeURI(s.archivo);
+  try{
+    await audio.play();
+    sonando=s.id;$('parar').hidden=false;
+    const q=padDe(s.id);if(q){q.classList.add('on');q.querySelector('.ic').innerHTML=STOP}
+    raf=requestAnimationFrame(avance);
+  }catch(e){estado('No se pudo reproducir «'+(s.nombre||'audio')+'». Si lo acabas de subir, espera un minuto.')}
+}
+audio.addEventListener('ended',detener);
+$('parar').addEventListener('click',detener);
+document.addEventListener('keydown',e=>{
+  if(e.target.closest('input,textarea'))return;
+  const n=+e.key;if(n>=1&&n<=9&&lista()[n-1])tocar(lista()[n-1]);
+  if(e.key===' '&&sonando){e.preventDefault();detener()}
+});
+
+/* ---------- GitHub ---------- */
+function repoPorDefecto(){
+  const h=location.hostname,m=h.match(/^([^.]+)\.github\.io$/i);
+  const seg=location.pathname.split('/').filter(Boolean)[0];
+  return m?{owner:m[1],repo:seg&&!seg.includes('.')?seg:h}:{owner:'',repo:''};
+}
+async function gh(path,opt={}){
+  const r=await fetch('https://api.github.com/repos/'+cred.owner+'/'+cred.repo+'/contents/'+path,{...opt,cache:'no-store',
+    headers:{Authorization:'Bearer '+cred.token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28',...(opt.body?{'Content-Type':'application/json'}:{})}});
+  if(!r.ok){const e=new Error('GitHub '+r.status);e.status=r.status;throw e}
+  return r.json();
+}
+const b64texto=t=>{const by=new TextEncoder().encode(t);let s='';for(let i=0;i<by.length;i+=0x8000)s+=String.fromCharCode(...by.subarray(i,i+0x8000));return btoa(s)};
+const textoB64=b=>new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\s/g,'')),c=>c.charCodeAt(0)));
+const b64archivo=f=>new Promise((ok,mal)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=mal;r.readAsDataURL(f)});
+
+async function leerRemoto(){
+  try{const j=await gh('sonidos.json');jsonSha=j.sha;datos=normal(JSON.parse(textoB64(j.content)))}
+  catch(e){if(e.status===404){jsonSha=null}else throw e}
+}
+let cola=Promise.resolve(),timer=0;
+function guardarPronto(){clearTimeout(timer);msg('Guardando…');timer=setTimeout(()=>{cola=cola.then(guardarYa)},1200)}
+async function guardarYa(){
+  const body=t=>JSON.stringify({message:'Actualizar botonera',content:b64texto(JSON.stringify(datos,null,2)),...(t?{sha:t}:{})});
+  try{
+    let r;
+    try{r=await gh('sonidos.json',{method:'PUT',body:body(jsonSha)})}
+    catch(e){if(e.status!==409&&e.status!==422)throw e;
+      try{jsonSha=(await gh('sonidos.json')).sha}catch(x){if(x.status!==404)throw x;jsonSha=null}
+      r=await gh('sonidos.json',{method:'PUT',body:body(jsonSha)})}
+    jsonSha=r.content.sha;msg('Guardado. Los demás lo verán en alrededor de 1 minuto.');
+  }catch(e){msg(e.status===401||e.status===403?'GitHub rechazó el token. Revisa que tenga permiso de escritura.':'No se pudo guardar en GitHub. Intenta otra vez.',true)}
+}
+
+/* ---------- Configuración ---------- */
+function pintarSw(){
+  const sw=$('sw');sw.textContent='';
+  COLORES.forEach(c=>{const b=document.createElement('button');b.type='button';b.style.setProperty('--c',c);b.setAttribute('aria-label','Color '+c);b.setAttribute('aria-pressed',c===colorNuevo);b.onclick=()=>{colorNuevo=c;pintarSw()};sw.append(b)});
+}
+function pintarLista(){
+  const ul=$('lista');ul.textContent='';
+  lista().forEach((s,i)=>{
+    const li=document.createElement('li');li.className='it';li.style.setProperty('--c',s.color);
+    const d=document.createElement('span');d.className='dot';
+    const inp=document.createElement('input');inp.className='in';inp.value=s.nombre||'';inp.maxLength=50;inp.setAttribute('aria-label','Nombre del audio');
+    inp.addEventListener('change',()=>{s.nombre=inp.value.trim()||'Sin nombre';pintarPads();guardarPronto()});
+    const ops=document.createElement('div');ops.className='ops';
+    const mk=(t,l,fn,cls)=>{const b=document.createElement('button');b.type='button';b.className='mini'+(cls?' '+cls:'');b.textContent=t;b.setAttribute('aria-label',l);b.onclick=fn;ops.append(b);return b};
+    mk('▶','Probar',()=>tocar(s));
+    mk('●','Cambiar color',()=>{s.color=COLORES[(COLORES.indexOf(s.color)+1)%COLORES.length];todo();guardarPronto()}).style.color=s.color;
+    if(i>0)mk('↑','Subir',()=>mover(i,-1));
+    if(i<lista().length-1)mk('↓','Bajar',()=>mover(i,1));
+    const del=mk('Borrar','Borrar audio',()=>{
+      if(del.dataset.ok){borrar(s)}else{del.dataset.ok=1;del.textContent='¿Seguro?';setTimeout(()=>{if(del.isConnected){delete del.dataset.ok;del.textContent='Borrar'}},3000)}
+    },'del');
+    li.append(d,inp,ops);ul.append(li);
+  });
+}
+function todo(){pintarPads();if(cred)pintarLista()}
+function mover(i,dir){const a=lista();[a[i],a[i+dir]]=[a[i+dir],a[i]];todo();guardarPronto()}
+async function borrar(s){
+  if(sonando===s.id)detener();
+  datos.sonidos=lista().filter(x=>x.id!==s.id);todo();
+  cola=cola.then(async()=>{
+    try{let sha=s.sha;if(!sha)sha=(await gh(s.archivo)).sha;await gh(s.archivo,{method:'DELETE',body:JSON.stringify({message:'Borrar audio',sha})})}catch(e){}
+    await guardarYa();
+  });
+}
+function extDe(f){
+  const e=(f.name.split('.').pop()||'').toLowerCase();
+  if(/^(mp3|m4a|aac|wav|ogg|opus|webm|mp4)$/.test(e))return e;
+  return {'audio/mpeg':'mp3','audio/mp4':'m4a','audio/x-m4a':'m4a','audio/wav':'wav','audio/ogg':'ogg','audio/webm':'webm'}[f.type]||'mp3';
+}
+async function subir(files){
+  if(!cred)return;
+  const fs=[...files].filter(f=>f.size>0);
+  for(const [n,f] of fs.entries()){
+    if(f.size>25*1024*1024){msg('«'+f.name+'» pesa más de 25 MB.',true);continue}
+    msg('Subiendo '+(n+1)+' de '+fs.length+': '+f.name+'…');
+    const id='s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+    const archivo='audios/'+id+'.'+extDe(f);
+    try{
+      const r=await gh(archivo,{method:'PUT',body:JSON.stringify({message:'Subir audio '+f.name.slice(0,60),content:await b64archivo(f)})});
+      locales.set(archivo,URL.createObjectURL(f));
+      lista().push({id,nombre:f.name.replace(/\.[^.]+$/,'').slice(0,50),archivo,sha:r.content.sha,color:colorNuevo});
+      colorNuevo=COLORES[(COLORES.indexOf(colorNuevo)+1)%COLORES.length];pintarSw();todo();
+    }catch(e){msg('No se pudo subir «'+f.name+'»'+(e.status===401||e.status===403?': revisa el token.':'.'),true);return}
+  }
+  await (cola=cola.then(guardarYa));
+}
+$('archivo').addEventListener('change',e=>{subir(e.target.files);e.target.value=''});
+const drop=$('drop');
+drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('over')});
+drop.addEventListener('dragleave',()=>drop.classList.remove('over'));
+drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('over');subir(e.dataTransfer.files)});
+$('abrirCfg').addEventListener('click',()=>{const c=$('cfg');c.hidden=!c.hidden;$('abrirCfg').textContent=c.hidden?'Configurar':'Cerrar configuración';if(!c.hidden)c.scrollIntoView({behavior:'smooth',block:'start'})});
+$('guardarTitulo').addEventListener('click',()=>{datos.titulo=$('inTitulo').value.trim().slice(0,60)||'Botonera';todo();guardarPronto()});
+
+function mostrarPanel(){$('login').hidden=!!cred;$('panel').hidden=!cred;$('inTitulo').value=datos.titulo||'';if(cred)pintarLista()}
+$('entrar').addEventListener('click',async()=>{
+  const c={owner:$('inOwner').value.trim(),repo:$('inRepo').value.trim(),token:$('inToken').value.trim()};
+  if(!c.owner||!c.repo||!c.token){msg('Completa usuario, repositorio y token.',true);return}
+  cred=c;msg('Comprobando…');
+  try{await leerRemoto();try{localStorage.setItem(LS,JSON.stringify(c))}catch(e){}$('inToken').value='';msg('Listo, ya puedes configurar.');mostrarPanel();todo()}
+  catch(e){cred=null;msg(e.status===404?'No encontré ese repositorio. Revisa el usuario y el nombre.':'GitHub rechazó el token.',true)}
+});
+$('salir').addEventListener('click',()=>{try{localStorage.removeItem(LS)}catch(e){}cred=null;mostrarPanel();todo();msg('Sesión cerrada en este dispositivo.')});
+
+function normal(d){d=d&&typeof d==='object'?d:{};return{titulo:String(d.titulo||'Botonera'),sonidos:Array.isArray(d.sonidos)?d.sonidos.filter(s=>s&&typeof s.archivo==='string'&&s.archivo.startsWith('audios/')):[]}}
+
+/* ---------- Arranque ---------- */
+(async()=>{
+  pintarSw();
+  const def=repoPorDefecto();$('inOwner').value=def.owner;$('inRepo').value=def.repo;
+  try{const c=JSON.parse(localStorage.getItem(LS)||'null');if(c&&c.token)cred=c}catch(e){}
+  try{
+    if(cred){await leerRemoto()}
+    else{const r=await fetch('sonidos.json?t='+Date.now(),{cache:'no-store'});if(r.ok)datos=normal(await r.json())}
+  }catch(e){
+    try{const r=await fetch('sonidos.json?t='+Date.now(),{cache:'no-store'});if(r.ok)datos=normal(await r.json())}catch(x){}
+  }
+  estado(lista().length?'Toca un botón para escucharlo.':'Aún no hay audios.');
+  mostrarPanel();todo();
+})();
+}
+</script>
+</body>
+</html>
