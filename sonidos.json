@@ -2,13 +2,6 @@
   "titulo": "Botonera",
   "sonidos": [
     {
-      "id": "smxgr8ij0j1xc",
-      "nombre": "🎄",
-      "archivo": "audios/smxgr8ij0j1xc.mp3",
-      "sha": "32cd356ba00bab308cd63e22ac1b917c8c0ed55a",
-      "color": "#2ec4b6"
-    },
-    {
       "id": "smxgyhelj5iqw",
       "nombre": "Xd",
       "archivo": "audios/smxgyhelj5iqw.m4a",
@@ -21,6 +14,13 @@
       "archivo": "audios/smxgyige6xgx6.m4a",
       "sha": "aec360f5f63f2cc0254f6d2ab7794580705ba4e8",
       "color": "#4cc9f0"
+    },
+    {
+      "id": "smxgr8ij0j1xc",
+      "nombre": "🎄",
+      "archivo": "audios/smxgr8ij0j1xc.mp3",
+      "sha": "32cd356ba00bab308cd63e22ac1b917c8c0ed55a",
+      "color": "#2ec4b6"
     },
     {
       "id": "smxh871srmr5w",
