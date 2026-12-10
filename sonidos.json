@@ -9,18 +9,18 @@
       "color": "#4cc9f0"
     },
     {
-      "id": "smxgyhelj5iqw",
-      "nombre": "Xd",
-      "archivo": "audios/smxgyhelj5iqw.m4a",
-      "sha": "a0cf93b72a002bc630525a75ff75ea24677d9c79",
-      "color": "#ff5d73"
-    },
-    {
       "id": "smxh871srmr5w",
       "nombre": "Peso pluma",
       "archivo": "audios/smxh871srmr5w.mp3",
       "sha": "fe0b8528130997750e90060c58483cad017fa7a1",
       "color": "#b388ff"
+    },
+    {
+      "id": "smxgyhelj5iqw",
+      "nombre": "Xd",
+      "archivo": "audios/smxgyhelj5iqw.m4a",
+      "sha": "a0cf93b72a002bc630525a75ff75ea24677d9c79",
+      "color": "#ff5d73"
     },
     {
       "id": "smxgr8ij0j1xc",
